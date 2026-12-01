@@ -48,4 +48,14 @@ def test_keyword_ask_prefers_query_over_found_and_extracts_entities(monkeypatch)
 
     assert ask("有人撿到我的雨傘嗎？我找很久了") == "查詢|雨傘|未知"
 
+
 # ---------------- 第二輪：邊界與錯誤情況 ----------------
+# 測試 AI 回覆的類別欄位出現多個合法類別時，必須取字串中最先出現的那一個
+@pytest.mark.parametrize("reply, expected_category", [
+    ("登記|水壺和雨傘|圖書館", "水壺"),
+    ("登記|雨傘和水壺|圖書館", "雨傘"),
+])
+def test_parse_reply_picks_earliest_category_when_multiple_present(monkeypatch, reply, expected_category):
+    monkeypatch.setattr(ai_parser, "CATEGORIES", ["雨傘", "水壺", "學生證", "耳機", "鑰匙", "其他"])
+    result = ai_parser.parse_reply(reply, "我掉了水壺和雨傘")
+    assert result["category"] == expected_category

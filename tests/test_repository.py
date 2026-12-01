@@ -36,3 +36,28 @@ def test_find_items_by_category_and_location(sample_db):
     ]
 
 # ---------------- 第二輪：邊界與錯誤情況 ----------------
+def test_category_stats_includes_empty_categories(db):
+    """抓 P-R1：資料庫完全沒物品時，統計表仍須列出所有類別且件數為 0。"""
+    stats = repository.category_stats(db)
+    assert len(stats) > 0
+    assert all(
+        row["總件數"] == 0 and row["待認領"] == 0 and row["已認領"] == 0
+        for row in stats
+    )
+
+
+def test_find_items_excludes_claimed_items(sample_db):
+    """抓 P-R2：物品被認領後，find_items 查詢時不能再出現該物品。"""
+    repository.mark_claimed(sample_db, 1, "王小明")
+    result = repository.find_items(sample_db)
+    assert result == [
+        {"id": 2, "category": "水壺", "location": "餐廳"},
+        {"id": 3, "category": "雨傘", "location": "教室"},
+    ]
+
+
+def test_mark_claimed_already_claimed_returns_false(sample_db):
+    """抓 P-R3：已認領的物品不能再被標記為已認領，且原認領人不可被覆蓋。"""
+    assert repository.mark_claimed(sample_db, 1, "王小明") is True
+    assert repository.mark_claimed(sample_db, 1, "陳大華") is False
+    assert repository.get_item(sample_db, 1)["claimer"] == "王小明"
