@@ -4,7 +4,7 @@
 提示：service 的每個函式都回傳 {"ok": ..., "message": ..., "data": ...}，大多只要檢查 ["ok"]。
 """
 import pytest
-
+import repository
 import service
 
 
@@ -22,6 +22,28 @@ def test_claim(sample_db, item_id, claimer, expected_ok):
 
 
 # ---------------- 第一輪：請從這裡開始加 ----------------
+def test_search_no_match_returns_ok_with_empty_list(sample_db):
+    result = service.search(sample_db, category="耳機")
+    assert result["ok"] is True
+    assert result["data"]["items"] == []
 
+
+@pytest.mark.parametrize("claimer", ["", "   ", None])
+def test_claim_blank_claimer_is_rejected(sample_db, claimer):
+    assert service.claim(sample_db, 1, claimer)["ok"] is False
+
+
+@pytest.mark.parametrize("claimer", ["", "   ", None])
+def test_claim_blank_claimer_keeps_item_unclaimed(sample_db, claimer):
+    service.claim(sample_db, 1, claimer)
+    assert repository.get_item(sample_db, 1)["status"] == "待認領"
+
+
+def test_handle_message_register_with_fake_ai(db, fake_ai):
+    ask = fake_ai({"我在餐廳撿到一張學生證": "登記|學生證|餐廳"})
+    result = service.handle_message(db, "我在餐廳撿到一張學生證", "王小明", ask)
+    assert result["ok"] is True
+    item = repository.get_item(db, result["data"]["id"])
+    assert (item["category"], item["location"]) == ("學生證", "餐廳")
 
 # ---------------- 第二輪：邊界與錯誤情況 ----------------
