@@ -18,6 +18,21 @@ def test_get_item_not_found_returns_none(db):
 
 
 # ---------------- 第一輪：請從這裡開始加 ----------------
+def test_find_items_no_filter_returns_all_unclaimed(sample_db):
+    """狀況 2：不傳篩選條件時，依 id 升冪回傳全部待認領物品。"""
+    result = repository.find_items(sample_db)
+    assert result == [
+        {"id": 1, "category": "雨傘", "location": "圖書館"},
+        {"id": 2, "category": "水壺", "location": "餐廳"},
+        {"id": 3, "category": "雨傘", "location": "教室"},
+    ]
 
+
+def test_find_items_by_category_and_location(sample_db):
+    """狀況 3：同時指定 category 與 location，回傳交集結果。"""
+    result = repository.find_items(sample_db, category="雨傘", location="圖書館")
+    assert result == [
+        {"id": 1, "category": "雨傘", "location": "圖書館"},
+    ]
 
 # ---------------- 第二輪：邊界與錯誤情況 ----------------
