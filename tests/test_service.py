@@ -6,7 +6,7 @@
 import pytest
 import repository
 import service
-
+from config import MAX_CLAIMS_PER_PERSON
 
 # ---------------- 範例（老師提供）----------------
 def test_report_found_normal(db):
@@ -47,3 +47,25 @@ def test_handle_message_register_with_fake_ai(db, fake_ai):
     assert (item["category"], item["location"]) == ("學生證", "餐廳")
 
 # ---------------- 第二輪：邊界與錯誤情況 ----------------
+# P-S1：每人上限，剛好滿額後不能再認領
+def test_claim_over_limit_is_rejected(db):
+    for _ in range(MAX_CLAIMS_PER_PERSON + 1):
+        repository.add_item(db, "雨傘", "圖書館", "測試用")
+    for item_id in range(1, MAX_CLAIMS_PER_PERSON + 1):
+        assert service.claim(db, item_id, "王小明")["ok"] is True
+    assert service.claim(db, MAX_CLAIMS_PER_PERSON + 1, "王小明")["ok"] is False
+
+
+# P-S2：描述長度 50 字是邊界（50 可以、51 不行）
+@pytest.mark.parametrize("length, expected_ok", [
+    (50, True),
+    (51, False),
+])
+def test_report_found_description_length_boundary(db, length, expected_ok):
+    result = service.report_found(db, "雨傘", "圖書館", "字" * length)
+    assert result["ok"] is expected_ok
+
+
+# P-S3：地點不在清單內要被擋下
+def test_report_found_unknown_location_is_rejected(db):
+    assert service.report_found(db, "雨傘", "月球")["ok"] is False
