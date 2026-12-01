@@ -23,6 +23,29 @@ def test_parse_reply_fields(reply, user_text, field, expected):
 
 
 # ---------------- 第一輪：請從這裡開始加 ----------------
+@pytest.mark.parametrize("reply, user_text, expected", [
+    ("查詢|水壺|餐廳", "我掉了一個水壺在餐廳", {
+        "action": "查詢",
+        "category": "水壺",
+        "location": "餐廳",
+        "item_id": None,
+    }),
+    ("登記|未知|未知", "我想認領 99 號，但 AI 瞎猜 5 號", {
+        "action": "登記",
+        "category": "未知",
+        "location": "未知",
+        "item_id": 99,
+    }),
+])
+def test_parse_reply_fields_and_item_id(reply, user_text, expected):
+    assert ai_parser.parse_reply(reply, user_text) == expected
 
+
+def test_keyword_ask_prefers_query_over_found_and_extracts_entities(monkeypatch):
+    monkeypatch.setattr(ai_parser, "CATEGORIES", ["雨傘", "水壺", "學生證", "耳機", "鑰匙", "其他"])
+    monkeypatch.setattr(ai_parser, "LOCATIONS", ["圖書館", "餐廳", "體育館", "教室", "操場"])
+    ask = ai_parser.make_keyword_ask()
+
+    assert ask("有人撿到我的雨傘嗎？我找很久了") == "查詢|雨傘|未知"
 
 # ---------------- 第二輪：邊界與錯誤情況 ----------------
