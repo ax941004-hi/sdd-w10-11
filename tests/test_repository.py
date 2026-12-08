@@ -61,3 +61,11 @@ def test_mark_claimed_already_claimed_returns_false(sample_db):
     assert repository.mark_claimed(sample_db, 1, "王小明") is True
     assert repository.mark_claimed(sample_db, 1, "陳大華") is False
     assert repository.get_item(sample_db, 1)["claimer"] == "王小明"
+
+# ---------------- W12 第⼀輪 ----------------
+def test_w12_category_stats_after_claim(sample_db):
+    repository.mark_claimed(sample_db, 1, "小明")
+    stats = {s["類別"]: s for s in repository.category_stats(sample_db)}
+    assert stats["雨傘"]["總件數"] == 2
+    assert stats["雨傘"]["已認領"] == 1
+    assert stats["雨傘"]["待認領"] == 1
