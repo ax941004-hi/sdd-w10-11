@@ -69,3 +69,7 @@ def test_report_found_description_length_boundary(db, length, expected_ok):
 # P-S3：地點不在清單內要被擋下
 def test_report_found_unknown_location_is_rejected(db):
     assert service.report_found(db, "雨傘", "月球")["ok"] is False
+
+# ---------------- W12 第⼀輪 ----------------
+def test_w12_count_waiting(sample_db):
+    assert service.count_waiting(sample_db) == 3
