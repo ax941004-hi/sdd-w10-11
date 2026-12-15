@@ -68,3 +68,14 @@ def test_parse_reply_picks_earliest_category_when_multiple_present(monkeypatch, 
 ])
 def test_w12_to_halfwidth_digits(text, expected):
     assert ai_parser.to_halfwidth_digits(text) == expected
+    # -------------- W14 第一輪 --------------
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("我在圖書館撿到一把傘", "登記|雨傘|圖書館"),
+        ("有人撿到學生卡嗎", "查詢|學生證|未知"),
+        ("我在餐廳撿到一把雨傘", "登記|雨傘|餐廳"),
+    ],
+)
+def test_w14_keyword_alias(text, expected):
+    assert ai_parser.make_keyword_ask()(text) == expected
